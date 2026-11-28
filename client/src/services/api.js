@@ -1,5 +1,6 @@
 // En producción, si VITE_API_URL no está definida en el hosting, se usa el
 // backend desplegado en Render. En desarrollo se usa el backend local.
+// Mantiene los despliegues actuales operativos si falta configurar la variable.
 const API_URL_POR_DEFECTO = import.meta.env.PROD
   ? 'https://muebleria-jota-backend.onrender.com'
   : 'http://localhost:3001';
@@ -9,16 +10,20 @@ const API_URL = (import.meta.env.VITE_API_URL || API_URL_POR_DEFECTO).replace(
   ''
 );
 
-async function request(path, options = {}) {
+async function request(path, { expectedStatus, ...options } = {}) {
   let response;
+  const headers = new Headers(options.headers || {});
+  const token =
+    typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
 
   try {
     response = await fetch(`${API_URL}${path}`, {
+      ...options,
       headers: {
         'Content-Type': 'application/json',
-        ...options.headers,
+        ...Object.fromEntries(headers.entries()),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      ...options,
     });
   } catch {
     throw new Error('No se pudo conectar con el servidor');
@@ -30,9 +35,15 @@ async function request(path, options = {}) {
     data = await response.json();
   }
 
-  if (!response.ok) {
-    const mensaje = data?.error || `Error ${response.status}`;
-    throw new Error(mensaje);
+  if (!response.ok || (expectedStatus && response.status !== expectedStatus)) {
+    const error = new Error(
+      data?.error ||
+        (expectedStatus
+          ? `Respuesta inesperada del servidor (${response.status})`
+          : `Error ${response.status}`)
+    );
+    error.status = response.status;
+    throw error;
   }
 
   return data;
@@ -76,3 +87,34 @@ export function deleteProduct(id) {
     method: 'DELETE',
   });
 }
+
+export function loginRequest(email, password) {
+  return request('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function registerRequest(nombre, email, password) {
+  return request('/api/auth/registro', {
+    method: 'POST',
+    body: JSON.stringify({ nombre, email, password }),
+  });
+}
+
+export function getProfileRequest() {
+  return request('/api/auth/perfil');
+}
+
+export function createOrderRequest(order) {
+  return request('/api/pedidos', {
+    method: 'POST',
+    body: JSON.stringify(order),
+    expectedStatus: 201,
+  });
+}
+
+export function getMyOrdersRequest() {
+  return request('/api/pedidos/mis-pedidos');
+}
+

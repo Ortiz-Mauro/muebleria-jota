@@ -1,0 +1,43 @@
+.page {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2rem 20px 3rem;
+}
+
+.panel {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--warm);
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  color: var(--rust);
+  font-family: var(--font-serif);
+}
+
+.details {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+
+.details div {
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.details dt {
+  margin-bottom: 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.details dd {
+  margin: 0;
+  color: var(--ink);
+}
