@@ -1,10 +1,109 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { createOrderRequest } from '../../services/api';
 import { formatPrice } from '../../utils/productImage';
 import styles from './Carrito.module.css';
+
+const CartItemRow = ({ item, onUpdateQuantity, onRemove }) => {
+  const [draft, setDraft] = useState(String(item.cantidad));
+  const maxStock =
+    typeof item.stock === 'number' && item.stock > 0
+      ? Math.floor(item.stock)
+      : null;
+
+  useEffect(() => {
+    setDraft(String(item.cantidad));
+  }, [item.cantidad]);
+
+  const commitQuantity = () => {
+    const parsed = Number.parseInt(draft, 10);
+    if (!Number.isFinite(parsed) || parsed < 1) {
+      onUpdateQuantity(item._id, 1);
+      setDraft('1');
+      return;
+    }
+    const clamped = maxStock ? Math.min(parsed, maxStock) : parsed;
+    onUpdateQuantity(item._id, clamped);
+    setDraft(String(clamped));
+  };
+
+  const handleChange = (event) => {
+    const raw = event.target.value;
+    if (raw === '') {
+      setDraft('');
+      return;
+    }
+    if (!/^\d+$/.test(raw)) return;
+
+    setDraft(raw);
+    const parsed = Number.parseInt(raw, 10);
+    if (parsed >= 1) {
+      const clamped = maxStock ? Math.min(parsed, maxStock) : parsed;
+      onUpdateQuantity(item._id, clamped);
+      if (clamped !== parsed) {
+        setDraft(String(clamped));
+      }
+    }
+  };
+
+  return (
+    <article className={styles.item}>
+      <div className={styles.itemInfo}>
+        <h2>{item.nombre}</h2>
+        <p>{formatPrice(item.precio)} por unidad</p>
+      </div>
+      <div className={styles.controls}>
+        <label htmlFor={`quantity-${item._id}`}>Cantidad</label>
+        <div className={styles.stepper}>
+          <button
+            className={styles.stepButton}
+            type="button"
+            aria-label={`Disminuir cantidad de ${item.nombre}`}
+            disabled={item.cantidad <= 1}
+            onClick={() => onUpdateQuantity(item._id, item.cantidad - 1)}
+          >
+            -
+          </button>
+          <input
+            id={`quantity-${item._id}`}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={draft}
+            onChange={handleChange}
+            onBlur={commitQuantity}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                commitQuantity();
+              }
+            }}
+          />
+          <button
+            className={styles.stepButton}
+            type="button"
+            aria-label={`Aumentar cantidad de ${item.nombre}`}
+            disabled={maxStock !== null && item.cantidad >= maxStock}
+            onClick={() => onUpdateQuantity(item._id, item.cantidad + 1)}
+          >
+            +
+          </button>
+        </div>
+        <button
+          className={styles.removeButton}
+          type="button"
+          onClick={() => onRemove(item._id)}
+        >
+          Quitar
+        </button>
+      </div>
+      <p className={styles.lineTotal}>
+        {formatPrice(Number(item.precio) * item.cantidad)}
+      </p>
+    </article>
+  );
+};
 
 export const Carrito = () => {
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -32,11 +131,8 @@ export const Carrito = () => {
       await createOrderRequest({
         items: items.map((item) => ({
           producto: item._id,
-          nombre: item.nombre,
-          precio: Number(item.precio),
           cantidad: item.cantidad,
         })),
-        total: totalPrice,
       });
       clearCart();
       navigate('/mis-pedidos', {
@@ -63,38 +159,12 @@ export const Carrito = () => {
         <>
           <div className={styles.items}>
             {items.map((item) => (
-              <article className={styles.item} key={item._id}>
-                <div className={styles.itemInfo}>
-                  <h2>{item.nombre}</h2>
-                  <p>{formatPrice(item.precio)} por unidad</p>
-                </div>
-                <div className={styles.controls}>
-                  <label htmlFor={`quantity-${item._id}`}>Cantidad</label>
-                  <input
-                    id={`quantity-${item._id}`}
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={item.cantidad}
-                    onChange={(event) => {
-                      const quantity = Number(event.target.value);
-                      if (Number.isInteger(quantity) && quantity > 0) {
-                        updateQuantity(item._id, quantity);
-                      }
-                    }}
-                  />
-                  <button
-                    className={styles.removeButton}
-                    type="button"
-                    onClick={() => removeFromCart(item._id)}
-                  >
-                    Quitar
-                  </button>
-                </div>
-                <p className={styles.lineTotal}>
-                  {formatPrice(Number(item.precio) * item.cantidad)}
-                </p>
-              </article>
+              <CartItemRow
+                key={item._id}
+                item={item}
+                onUpdateQuantity={updateQuantity}
+                onRemove={removeFromCart}
+              />
             ))}
           </div>
 

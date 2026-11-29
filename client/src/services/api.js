@@ -10,7 +10,16 @@ const API_URL = (import.meta.env.VITE_API_URL || API_URL_POR_DEFECTO).replace(
   ''
 );
 
-async function request(path, { expectedStatus, ...options } = {}) {
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === 'function' ? handler : null;
+}
+
+async function request(
+  path,
+  { expectedStatus, skipUnauthorizedHandler = false, ...options } = {}
+) {
   let response;
   const headers = new Headers(options.headers || {});
   const token =
@@ -20,7 +29,9 @@ async function request(path, { expectedStatus, ...options } = {}) {
     response = await fetch(`${API_URL}${path}`, {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...(options.body !== undefined
+          ? { 'Content-Type': 'application/json' }
+          : {}),
         ...Object.fromEntries(headers.entries()),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
@@ -36,6 +47,17 @@ async function request(path, { expectedStatus, ...options } = {}) {
   }
 
   if (!response.ok || (expectedStatus && response.status !== expectedStatus)) {
+    // Only trigger global logout if an active session token became invalid mid-session
+    if (
+      response.status === 401 &&
+      !skipUnauthorizedHandler &&
+      token &&
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem('token') === token
+    ) {
+      unauthorizedHandler?.();
+    }
+
     const error = new Error(
       data?.error ||
         (expectedStatus
@@ -92,6 +114,7 @@ export function loginRequest(email, password) {
   return request('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
+    skipUnauthorizedHandler: true,
   });
 }
 
@@ -99,6 +122,7 @@ export function registerRequest(nombre, email, password) {
   return request('/api/auth/registro', {
     method: 'POST',
     body: JSON.stringify({ nombre, email, password }),
+    skipUnauthorizedHandler: true,
   });
 }
 

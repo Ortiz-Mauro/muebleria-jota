@@ -12,20 +12,25 @@ export const EditarProducto = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
+
     const cargar = async () => {
       setLoading(true);
       setError('');
       try {
         const data = await getProductById(id);
-        setProduct(data);
+        if (active) setProduct(data);
       } catch (err) {
-        setError(err.message || 'No se pudo cargar el producto.');
+        if (active) setError(err.message || 'No se pudo cargar el producto.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     cargar();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const handleSubmit = async (payload) => {

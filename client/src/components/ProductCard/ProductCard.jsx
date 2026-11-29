@@ -10,6 +10,7 @@ export const ProductCard = ({ product }) => {
   const description = product.descripcion;
   const image = getProductImageSrc(product);
   const alt = product.alt || name || '';
+  const outOfStock = typeof product.stock === 'number' && product.stock <= 0;
 
   return (
     <article className={styles.card}>
@@ -22,9 +23,10 @@ export const ProductCard = ({ product }) => {
       <button
         className={styles.addButton}
         type="button"
+        disabled={outOfStock}
         onClick={() => addToCart(product)}
       >
-        Agregar al carrito
+        {outOfStock ? 'Sin stock' : 'Agregar al carrito'}
       </button>
     </article>
   );

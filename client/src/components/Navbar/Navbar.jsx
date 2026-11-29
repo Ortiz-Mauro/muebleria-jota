@@ -52,12 +52,14 @@ export const Navbar = () => {
             (Contacto)
           </NavLink>
 
-          <NavLink
-            to="/admin/crear-producto"
-            className={({ isActive }) => (isActive ? '' : styles.dim)}
-          >
-            (Crear producto)
-          </NavLink>
+          {user?.rol === 'admin' && (
+            <NavLink
+              to="/admin/crear-producto"
+              className={({ isActive }) => (isActive ? '' : styles.dim)}
+            >
+              (Crear producto)
+            </NavLink>
+          )}
         </nav>
 
         <div className={styles.navActions}>
@@ -83,7 +85,13 @@ export const Navbar = () => {
               )}
             </div>
           )}
-          <button className={styles.hamburger} onClick={() => setIsMobileOpen(!isMobileOpen)} aria-label="Abrir menú">
+          <button
+            type="button"
+            className={styles.hamburger}
+            onClick={() => setIsMobileOpen(!isMobileOpen)}
+            aria-label="Abrir menú"
+            aria-expanded={isMobileOpen}
+          >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="3" y1="6" x2="21" y2="6"/>
               <line x1="3" y1="12" x2="21" y2="12"/>
@@ -97,7 +105,9 @@ export const Navbar = () => {
         <NavLink to="/" end onClick={() => setIsMobileOpen(false)}>(Inicio)</NavLink>
         <NavLink to="/productos" onClick={() => setIsMobileOpen(false)}>(Productos)</NavLink>
         <NavLink to="/contacto" onClick={() => setIsMobileOpen(false)}>(Contacto)</NavLink>
-        <NavLink to="/admin/crear-producto" onClick={() => setIsMobileOpen(false)}>(Crear producto)</NavLink>
+        {user?.rol === 'admin' && (
+          <NavLink to="/admin/crear-producto" onClick={() => setIsMobileOpen(false)}>(Crear producto)</NavLink>
+        )}
         <NavLink to="/carrito" onClick={() => setIsMobileOpen(false)}>Carrito ({totalItems})</NavLink>
         {!loading && (isAuthenticated ? (
           <>

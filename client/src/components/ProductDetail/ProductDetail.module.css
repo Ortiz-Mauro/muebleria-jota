@@ -72,9 +72,7 @@
 }
 
 .addButton,
-.removeButton,
-.editButton,
-.deleteButton {
+.removeButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -93,23 +91,19 @@
   color: #fff;
 }
 
-.removeButton,
-.editButton {
+.addButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.removeButton {
   background: transparent;
   color: var(--rust-dark);
   border-color: var(--border);
 }
 
-.deleteButton {
-  background: transparent;
-  color: var(--rust);
-  border-color: var(--rust);
-}
-
 .addButton:focus-visible,
-.removeButton:focus-visible,
-.editButton:focus-visible,
-.deleteButton:focus-visible {
+.removeButton:focus-visible {
   outline: 2px solid var(--rust);
   outline-offset: 2px;
 }

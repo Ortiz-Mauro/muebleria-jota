@@ -62,13 +62,37 @@
   font-size: 0.85rem;
 }
 
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.stepButton {
+  cursor: pointer;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--warm);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.stepButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .controls input {
-  width: 4.5rem;
+  width: 3.2rem;
   padding: 0.45rem;
   border: 1px solid var(--border);
   border-radius: 5px;
   background: #fff;
   color: var(--ink);
+  text-align: center;
 }
 
 .removeButton {

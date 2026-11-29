@@ -78,6 +78,11 @@
   font-weight: 700;
 }
 
+.addButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .addButton:focus-visible {
   outline: 2px solid var(--rust-dark);
   outline-offset: 2px;

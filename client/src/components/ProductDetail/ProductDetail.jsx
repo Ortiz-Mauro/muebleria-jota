@@ -12,6 +12,7 @@ export const ProductDetail = ({
   const description = product.descripcion;
   const image = getProductImageSrc(product);
   const alt = product.alt || name || '';
+  const outOfStock = typeof product.stock === 'number' && product.stock <= 0;
 
   return (
     <article className={styles.detail}>
@@ -24,16 +25,19 @@ export const ProductDetail = ({
         {description && <p className={styles.description}>{description}</p>}
         {price != null && <p className={styles.price}>{formatPrice(price)}</p>}
         <p className={styles.stock}>
-          Stock: {Number.isFinite(Number(product.stock)) ? product.stock : 0}
+          {outOfStock
+            ? 'Sin stock'
+            : `Stock: ${Number.isFinite(Number(product.stock)) ? product.stock : 0}`}
         </p>
         <div className={styles.actions}>
           {onAddToCart && (
             <button
               type="button"
               className={styles.addButton}
+              disabled={outOfStock}
               onClick={() => onAddToCart(product)}
             >
-              Agregar al carrito
+              {outOfStock ? 'Sin stock' : 'Agregar al carrito'}
             </button>
           )}
           {onRemoveFromCart && (

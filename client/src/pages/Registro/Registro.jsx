@@ -1,16 +1,24 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import styles from './Registro.module.css';
+import { getRedirectDestination } from '../../utils/authRedirect';
+import styles from '../Auth.module.css';
 
 export const Registro = () => {
-  const { register } = useAuth();
+  const { isAuthenticated, register } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const destination = getRedirectDestination(location.state?.from);
+
+  if (isAuthenticated) {
+    return <Navigate to={destination} replace />;
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -28,7 +36,7 @@ export const Registro = () => {
     setSubmitting(true);
     try {
       await register(nombre.trim(), email.trim(), password);
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError.message || 'No se pudo completar el registro.');
     } finally {
@@ -81,7 +89,10 @@ export const Registro = () => {
           </button>
         </form>
         <p className={styles.helper}>
-          ¿Ya tienes cuenta? <Link to="/login">Iniciar Sesión</Link>
+          ¿Ya tienes cuenta?{' '}
+          <Link to="/login" state={location.state}>
+            Iniciar Sesión
+          </Link>
         </p>
       </div>
     </section>

@@ -6,6 +6,8 @@ const userSchema = new mongoose.Schema(
     nombre: {
       type: String,
       required: true,
+      trim: true,
+      minlength: 2,
     },
     email: {
       type: String,
@@ -13,10 +15,13 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email inválido"],
     },
     password: {
       type: String,
       required: true,
+      minlength: 6,
+      select: false,
     },
     rol: {
       type: String,
@@ -26,6 +31,14 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+userSchema.set("toJSON", {
+  transform(_doc, ret) {
+    delete ret.password;
+    delete ret.__v;
+    return ret;
+  },
+});
 
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;

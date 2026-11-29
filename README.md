@@ -39,17 +39,16 @@ muebleria-jota/
 ├── README.md
 ├── backend/
 │   ├── config/db.js
-│   ├── controllers/products.controller.js
-│   ├── controllers/auth.controller.js
-│   ├── controllers/orders.controller.js
+│   ├── controllers/             # auth, orders y products
 │   ├── docs/products.http
-│   ├── middleware/
+│   ├── middleware/              # authMiddleware (JWT + requireAdmin), errorHandler, logger, notFound
 │   ├── models/                  # Product, User y Order
-│   ├── routes/                  # Productos, autenticación y pedidos
-│   ├── routes/products.routes.js
-│   ├── scripts/seed.js
-│   ├── services/products.service.js
+│   ├── routes/                  # auth, orders y products
+│   ├── scripts/                 # seed.js y seedAdmin.js
+│   ├── services/                # auth, orders y products
+│   ├── tests/                   # Tests HTTP/unitarios con node:test
 │   ├── .env.example
+│   ├── app.js
 │   ├── package.json
 │   └── server.js
 └── client/
@@ -57,12 +56,11 @@ muebleria-jota/
     │   └── _redirects
     ├── src/
     │   ├── assets/
-    │   ├── components/            # Folder-per-Component (JSX, CSS Module, index.js)
-    │   ├── pages/                 # Páginas modulares (JSX, CSS Module, index.js)
-    │   ├── context/              # AuthContext y CartContext
-    │   ├── services/api.js       # API base, JWT y recursos de auth/pedidos
-    │   ├── components/ProtectedRoute/
-    │   ├── pages/                # Catálogo, login, registro, perfil, carrito y pedidos
+    │   ├── components/          # Folder-per-Component (incl. ProtectedRoute)
+    │   ├── context/             # AuthContext y CartContext
+    │   ├── pages/               # Catálogo, login, registro, perfil, carrito y pedidos
+    │   ├── services/api.js      # Cliente HTTP, JWT y recursos de auth/productos/pedidos
+    │   ├── utils/               # productImage.js y authRedirect.js
     │   ├── App.jsx
     │   └── main.jsx
     ├── .env.example
@@ -86,7 +84,8 @@ Basado en `backend/.env.example`:
 | `PORT` | `3001` | Puerto del servidor API (en Render lo asigna la plataforma) |
 | `MONGODB_URI` | `mongodb+srv://<usuario>:<password>@cluster0.mongodb.net/muebleria-jota?retryWrites=true&w=majority` | Cadena de conexión a MongoDB Atlas |
 | `CORS_ORIGIN` | `http://localhost:5173` | Orígenes permitidos (separados por coma, sin `/` final). En producción: `https://regal-bombolone-9f4af7.netlify.app` |
-| `JWT_SECRET` | `una-clave-aleatoria-segura` | Secreto privado usado para firmar los tokens JWT |
+| `JWT_SECRET` | `una-clave-aleatoria-segura` | Secreto privado usado para firmar y verificar tokens JWT (obligatorio al iniciar) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@muebleriajota.com` | Opcionales; requeridas solo al ejecutar `pnpm run seed:admin` |
 
 ### Client (`client/.env`)
 
@@ -152,6 +151,12 @@ pnpm run seed
 
 El script limpia la colección `products` e inserta los 11 productos iniciales con stock y categorías asignadas.
 
+Para crear o promover un usuario administrador (necesario para operar las rutas `/admin/*`), definí `ADMIN_EMAIL` y `ADMIN_PASSWORD` (y opcionalmente `ADMIN_NOMBRE`) en `backend/.env` y ejecutá:
+
+```bash
+pnpm run seed:admin
+```
+
 ---
 
 ## Endpoints de la API REST
@@ -161,13 +166,13 @@ Base URL local: `http://localhost:3001` · Producción: `https://muebleria-jota-
 - **GET `/`**: Health check general de la API.
 - **GET `/api/productos`**: Lista completa de productos (soporta filtros por query: `?categoria=Living&destacado=true`).
 - **GET `/api/productos/:id`**: Detalle de un producto por su `_id` de Mongo. Responde `200` o `404` si no existe.
-- **POST `/api/productos`**: Crea un nuevo producto. Responde con status **`201 Created`**.
-- **PUT `/api/productos/:id`**: Actualiza datos de un producto existente con validación de schema. Responde `200`.
-- **DELETE `/api/productos/:id`**: Elimina un producto por su ID. Responde `200`.
-- **POST `/api/auth/registro`**: Registra un usuario y devuelve usuario y JWT. Las contraseñas se almacenan con bcrypt.
+- **POST `/api/productos`**: Crea un nuevo producto. Requiere JWT con rol `admin`. Responde con status **`201 Created`**.
+- **PUT `/api/productos/:id`**: Actualiza datos de un producto existente con validación de schema. Requiere JWT con rol `admin`. Responde `200`.
+- **DELETE `/api/productos/:id`**: Elimina un producto por su ID. Requiere JWT con rol `admin`. Responde `200`.
+- **POST `/api/auth/registro`**: Registra un usuario con rol `cliente` y devuelve usuario y JWT. Las contraseñas se almacenan con bcrypt.
 - **POST `/api/auth/login`**: Valida email y contraseña y devuelve usuario y JWT.
 - **GET `/api/auth/perfil`**: Devuelve el perfil del usuario autenticado. Requiere `Authorization: Bearer <token>`.
-- **POST `/api/pedidos`**: Crea un pedido autenticado con sus productos, cantidades y total.
+- **POST `/api/pedidos`**: Crea un pedido autenticado; calcula precios y total desde la base de datos y descuenta stock de forma atómica.
 - **GET `/api/pedidos/mis-pedidos`**: Devuelve el historial del usuario autenticado.
 
 El cliente restaura la sesión validando el JWT contra `/api/auth/perfil`; un token inválido o expirado se elimina del almacenamiento local. El carrito se mantiene en `localStorage` y el checkout requiere una sesión activa.
@@ -229,6 +234,8 @@ Colección de pruebas manuales HTTP disponible en `backend/docs/products.http`.
 | `backend/` | `pnpm start` | Inicia el servidor backend en producción |
 | `backend/` | `pnpm run dev` | Inicia el servidor en modo desarrollo (`--watch`) |
 | `backend/` | `pnpm run seed` | Ejecuta el script de carga de productos |
+| `backend/` | `pnpm run seed:admin` | Crea o promueve un usuario administrador desde variables de entorno |
+| `backend/` | `pnpm test` | Ejecuta la suite de tests del backend (`node --test`) |
 | `client/` | `pnpm run dev` | Inicia el servidor de desarrollo de Vite |
 | `client/` | `pnpm run build` | Compila la aplicación React para producción |
 | `client/` | `pnpm run preview` | Previsualiza el build de producción en local |

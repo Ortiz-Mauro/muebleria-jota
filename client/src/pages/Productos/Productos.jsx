@@ -11,21 +11,29 @@ export const Productos = () => {
   const [error, setError] = useState('');
   const mensaje = location.state?.mensaje || '';
 
-  const cargar = useCallback(async () => {
+  const cargar = useCallback(async (shouldUpdate) => {
+    const canUpdate =
+      typeof shouldUpdate === 'function' ? shouldUpdate : () => true;
     setLoading(true);
     setError('');
     try {
       const data = await getProducts();
-      setProducts(Array.isArray(data) ? data : []);
+      if (canUpdate()) setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || 'No se pudieron cargar los productos.');
+      if (canUpdate()) {
+        setError(err.message || 'No se pudieron cargar los productos.');
+      }
     } finally {
-      setLoading(false);
+      if (canUpdate()) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    cargar();
+    let active = true;
+    cargar(() => active);
+    return () => {
+      active = false;
+    };
   }, [cargar]);
 
   return (
@@ -47,7 +55,7 @@ export const Productos = () => {
       {error && (
         <div className={styles.errorBox} role="alert">
           <p>{error}</p>
-          <button type="button" className={styles.retry} onClick={cargar}>
+          <button type="button" className={styles.retry} onClick={() => cargar()}>
             Reintentar
           </button>
         </div>

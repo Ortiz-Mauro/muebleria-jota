@@ -10,21 +10,29 @@ export const Home = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const cargar = useCallback(async () => {
+  const cargar = useCallback(async (shouldUpdate) => {
+    const canUpdate =
+      typeof shouldUpdate === 'function' ? shouldUpdate : () => true;
     setLoading(true);
     setError('');
     try {
       const data = await getProducts({ destacado: true });
-      setDestacados(Array.isArray(data) ? data : []);
+      if (canUpdate()) setDestacados(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || 'No se pudieron cargar los destacados.');
+      if (canUpdate()) {
+        setError(err.message || 'No se pudieron cargar los destacados.');
+      }
     } finally {
-      setLoading(false);
+      if (canUpdate()) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    cargar();
+    let active = true;
+    cargar(() => active);
+    return () => {
+      active = false;
+    };
   }, [cargar]);
 
   return (
@@ -65,7 +73,7 @@ export const Home = () => {
         {error && (
           <div className={styles.errorBox} role="alert">
             <p>{error}</p>
-            <button type="button" className={styles.retry} onClick={cargar}>
+            <button type="button" className={styles.retry} onClick={() => cargar()}>
               Reintentar
             </button>
           </div>

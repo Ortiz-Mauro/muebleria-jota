@@ -3,12 +3,24 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const CART_KEY = 'cart';
 const CartContext = createContext(null);
 
+function clampQuantity(quantity, stock) {
+  const normalized = Math.max(1, Math.floor(quantity));
+  if (typeof stock === 'number' && stock > 0) {
+    return Math.min(normalized, Math.floor(stock));
+  }
+  return normalized;
+}
+
 function readCart() {
   try {
     const savedCart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
     return Array.isArray(savedCart)
-      ? savedCart.filter((item) => item && item._id)
-          .map((item) => ({ ...item, cantidad: Math.max(1, Number(item.cantidad) || 1) }))
+      ? savedCart
+          .filter((item) => item && item._id)
+          .map((item) => ({
+            ...item,
+            cantidad: clampQuantity(Number(item.cantidad) || 1, item.stock),
+          }))
       : [];
   } catch {
     localStorage.removeItem(CART_KEY);
@@ -25,15 +37,24 @@ export const CartProvider = ({ children }) => {
 
   const addToCart = useCallback((product) => {
     if (!product?._id) return;
+    if (typeof product.stock === 'number' && product.stock <= 0) return;
+
     setItems((currentItems) => {
       const existing = currentItems.find((item) => item._id === product._id);
-      return existing
-        ? currentItems.map((item) =>
-            item._id === product._id
-              ? { ...item, cantidad: item.cantidad + 1 }
-              : item
-          )
-        : [...currentItems, { ...product, cantidad: 1 }];
+      if (existing) {
+        const stock = product.stock ?? existing.stock;
+        const nextQuantity = clampQuantity(existing.cantidad + 1, stock);
+        if (nextQuantity === existing.cantidad) return currentItems;
+        return currentItems.map((item) =>
+          item._id === product._id
+            ? { ...item, stock, cantidad: nextQuantity }
+            : item
+        );
+      }
+      return [
+        ...currentItems,
+        { ...product, cantidad: clampQuantity(1, product.stock) },
+      ];
     });
   }, []);
 
@@ -54,7 +75,9 @@ export const CartProvider = ({ children }) => {
 
     setItems((currentItems) =>
       currentItems.map((item) =>
-        item._id === productId ? { ...item, cantidad: nextQuantity } : item
+        item._id === productId
+          ? { ...item, cantidad: clampQuantity(nextQuantity, item.stock) }
+          : item
       )
     );
   }, []);

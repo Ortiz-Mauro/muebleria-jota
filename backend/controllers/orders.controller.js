@@ -1,31 +1,20 @@
-const Order = require("../models/Order");
+const ordersService = require("../services/orders.service");
 
 async function crearPedido(req, res, next) {
   try {
-    if (!Array.isArray(req.body.items) || req.body.items.length === 0) {
-      return res.status(400).json({ error: "El pedido debe incluir items" });
-    }
-
-    const pedido = await Order.create({
-      ...req.body,
-      usuario: req.user.id,
-    });
-
-    res.status(201).json(pedido);
+    const pedido = await ordersService.createOrder(req.user.id, req.body);
+    return res.status(201).json(pedido);
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
 async function obtenerMisPedidos(req, res, next) {
   try {
-    const pedidos = await Order.find({ usuario: req.user.id }).sort({
-      createdAt: -1,
-    });
-
-    res.status(200).json(pedidos);
+    const pedidos = await ordersService.getOrdersByUser(req.user.id);
+    return res.status(200).json(pedidos);
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 

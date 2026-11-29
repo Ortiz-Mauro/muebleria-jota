@@ -28,8 +28,22 @@ export const App = () => {
             <Route path="/productos" element={<Productos />} />
             <Route path="/productos/:id" element={<ProductoDetalle />} />
             <Route path="/contacto" element={<Contacto />} />
-            <Route path="/admin/crear-producto" element={<CrearProducto />} />
-            <Route path="/admin/editar-producto/:id" element={<EditarProducto />} />
+            <Route
+              path="/admin/crear-producto"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <CrearProducto />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/editar-producto/:id"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <EditarProducto />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/carrito" element={<Carrito />} />
             <Route path="/login" element={<Login />} />
             <Route path="/registro" element={<Registro />} />

@@ -16,7 +16,18 @@ function errorHandler(err, req, res, _next) {
     return res.status(400).json({ error: mensajes || "Datos inválidos" });
   }
 
-  if (err.type === "entity.parse.failed" || err instanceof SyntaxError) {
+  if (err.code === 11000) {
+    return res.status(409).json({ error: "El registro ya existe" });
+  }
+
+  if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
+    return res.status(401).json({ error: "Token inválido o expirado" });
+  }
+
+  if (
+    err.type === "entity.parse.failed" ||
+    (err instanceof SyntaxError && err.status === 400)
+  ) {
     return res.status(400).json({ error: "JSON inválido" });
   }
 
@@ -26,7 +37,7 @@ function errorHandler(err, req, res, _next) {
       ? "Error interno del servidor"
       : err.message || "Error interno del servidor";
 
-  res.status(status).json({ error: mensaje });
+  return res.status(status).json({ error: mensaje });
 }
 
 module.exports = errorHandler;

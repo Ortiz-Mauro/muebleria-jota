@@ -1,16 +1,23 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import styles from './Login.module.css';
+import { getRedirectDestination } from '../../utils/authRedirect';
+import styles from '../Auth.module.css';
 
 export const Login = () => {
-  const { login } = useAuth();
+  const { isAuthenticated, login } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const destination = getRedirectDestination(location.state?.from);
+
+  if (isAuthenticated) {
+    return <Navigate to={destination} replace />;
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -19,14 +26,6 @@ export const Login = () => {
 
     try {
       await login(email.trim(), password);
-      const requestedPath =
-        location.state?.from?.pathname || location.state?.from || '/';
-      const destination =
-        typeof requestedPath === 'string' &&
-        requestedPath.startsWith('/') &&
-        !requestedPath.startsWith('//')
-          ? requestedPath
-          : '/';
       navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError.message || 'No se pudo iniciar sesión.');
@@ -68,7 +67,10 @@ export const Login = () => {
           </button>
         </form>
         <p className={styles.helper}>
-          ¿Todavía no tienes cuenta? <Link to="/registro">Registrarse</Link>
+          ¿Todavía no tienes cuenta?{' '}
+          <Link to="/registro" state={location.state}>
+            Registrarse
+          </Link>
         </p>
       </div>
     </section>
