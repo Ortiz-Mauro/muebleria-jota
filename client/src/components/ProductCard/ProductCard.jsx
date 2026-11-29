@@ -15,7 +15,13 @@ export const ProductCard = ({ product }) => {
   return (
     <article className={styles.card}>
       <Link to={`/productos/${product._id}`} className={styles.link}>
-        {image && <img className={styles.image} src={image} alt={alt} />}
+        {image && <img
+            className={styles.image}
+            src={image}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+          />}
         {name && <h2 className={styles.title}>{name}</h2>}
         {description && <p className={styles.description}>{description}</p>}
         {price != null && <p className={styles.price}>{formatPrice(price)}</p>}
