@@ -1,6 +1,6 @@
 # Mueblería Hermanos Jota
 
-Catálogo y administración de productos para **Hermanos Jota**. El frontend es una SPA en React y el backend una API REST en Express con persistencia en MongoDB.
+E-commerce de muebles para **Hermanos Jota**: catálogo, registro y login de usuarios, carrito y pedidos. El frontend es una SPA en React y el backend una API REST en Express con persistencia en MongoDB.
 
 Proyecto del Grupo 06 — Certificación Avanzada Full Stack Developer (ITBA).  
 Catálogo, administración de productos, autenticación de usuarios y flujo de pedidos.
@@ -28,6 +28,34 @@ Catálogo, administración de productos, autenticación de usuarios y flujo de p
 - **Base de datos:** MongoDB Atlas
 - **Gestor de paquetes:** pnpm (también funciona con npm; ambos lockfiles están versionados)
 - **Deploy:** Netlify (frontend) y Render (backend)
+
+---
+
+## Arquitectura
+
+```text
+ Navegador (SPA React, Netlify)             API REST (Express, Render)            MongoDB Atlas
+┌──────────────────────────────┐  HTTPS   ┌────────────────────────────┐        ┌─────────────┐
+│ React Router                 │  JSON    │ routes → middleware        │        │ products    │
+│ AuthContext  (usuario + JWT) │ ───────► │   (authMiddleware: JWT)    │ ─────► │ users       │
+│ CartContext  (carrito)       │ ◄─────── │ → controllers → services   │ ◄───── │ orders      │
+│ services/api.js (fetch)      │          │ → models (Mongoose)        │        └─────────────┘
+└──────────────────────────────┘          └────────────────────────────┘
+```
+
+**Flujo de autenticación**
+1. El usuario se registra (`POST /api/auth/registro`) o inicia sesión (`POST /api/auth/login`). El backend hashea la contraseña con bcrypt al registrar y la compara al iniciar sesión, y devuelve un JWT firmado con `JWT_SECRET`.
+2. `AuthContext` guarda el token en `localStorage`. `services/api.js` lo envía en cada request como `Authorization: Bearer <token>`.
+3. Al recargar la página, `AuthContext` valida el token contra `GET /api/auth/perfil` y restaura la sesión; si el token es inválido o expiró, lo elimina.
+4. En el backend, `authMiddleware` verifica el JWT en los endpoints protegidos y `requireAdmin` restringe las operaciones de administración. Al cerrar sesión se borra el token y se actualiza el estado global.
+
+**Flujo de compra**
+1. `CartContext` administra el carrito de forma global y lo persiste en `localStorage`.
+2. "Finalizar compra" solo funciona con sesión activa; el pedido se envía con el JWT para asociarlo al usuario.
+3. El backend (`orders.service`) ignora los precios que envía el cliente: calcula el total desde la base de datos y descuenta el stock de forma atómica, revirtiendo si falta stock.
+4. Si el pedido se crea con éxito, el carrito se vacía automáticamente.
+
+**Capas del backend:** `routes` (URLs y middleware) → `controllers` (HTTP) → `services` (lógica de negocio) → `models` (Mongoose).
 
 ---
 
@@ -178,6 +206,24 @@ Base URL local: `http://localhost:3001` · Producción: `https://muebleria-jota-
 El cliente restaura la sesión validando el JWT contra `/api/auth/perfil`; un token inválido o expirado se elimina del almacenamiento local. El carrito se mantiene en `localStorage` y el checkout requiere una sesión activa.
 
 Colección de pruebas manuales HTTP disponible en `backend/docs/products.http`.
+
+### Rutas del Frontend
+
+| Ruta | Acceso | Descripción |
+|---|---|---|
+| `/` | Pública | Home |
+| `/productos` | Pública | Catálogo |
+| `/productos/:id` | Pública | Detalle de producto |
+| `/contacto` | Pública | Formulario de contacto |
+| `/carrito` | Pública | Carrito; finalizar la compra requiere sesión |
+| `/login` | Pública | Inicio de sesión |
+| `/registro` | Pública | Registro de usuario |
+| `/perfil` | **Protegida** (usuario logueado) | Perfil del usuario |
+| `/mis-pedidos` | **Protegida** (usuario logueado) | Historial de pedidos del usuario |
+| `/admin/crear-producto` | **Protegida** (rol `admin`) | Alta de producto |
+| `/admin/editar-producto/:id` | **Protegida** (rol `admin`) | Edición de producto |
+
+Las rutas protegidas usan el componente `<ProtectedRoute>`: sin sesión redirigen a `/login` y, si se exige un rol que el usuario no tiene, vuelven a `/`. La navegación también cambia según el usuario esté logueado o no.
 
 ---
 
