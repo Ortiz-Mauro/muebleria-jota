@@ -16,7 +16,12 @@ export const ProductDetail = ({
 
   return (
     <article className={styles.detail}>
-      {image && <img className={styles.image} src={image} alt={alt} />}
+      {image && <img
+          className={styles.image}
+          src={image}
+          alt={alt}
+          decoding="async"
+        />}
       <div className={styles.info}>
         {product.categoria && (
           <p className={styles.meta}>{product.categoria}</p>

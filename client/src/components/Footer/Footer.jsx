@@ -1,5 +1,5 @@
 import React from 'react';
-import footerImg from '../../assets/images/footer.png';
+import footerImg from '../../assets/images/footer.webp';
 import styles from './Footer.module.css';
 
 export const Footer = () => {

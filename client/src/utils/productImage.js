@@ -22,10 +22,14 @@ export function getProductImageSrc(producto) {
     return trimmed;
   }
 
+  // Las imágenes locales se sirven optimizadas en WebP, pero la base guarda
+  // nombres como "sofa-patagonia.png": se compara por nombre sin extensión.
   const archivo = trimmed.replace(/^.*[\\/]/, '');
-  const entrada = Object.entries(imagenesLocales).find(([ruta]) =>
-    ruta.endsWith(`/${archivo}`)
-  );
+  const base = archivo.replace(/\.[^.]+$/, '');
+  const entrada = Object.entries(imagenesLocales).find(([ruta]) => {
+    const nombre = ruta.replace(/^.*\//, '');
+    return nombre === archivo || nombre.replace(/\.[^.]+$/, '') === base;
+  });
 
   return entrada ? entrada[1] : `/${trimmed.replace(/^\.\//, '')}`;
 }

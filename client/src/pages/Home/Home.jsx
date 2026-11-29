@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProductList } from '../../components/ProductList';
 import { getProducts } from '../../services/api';
-import heroImg from '../../assets/hero.png';
+import heroImg from '../../assets/images/sofa-patagonia.webp';
 import styles from './Home.module.css';
 
 export const Home = () => {
@@ -57,7 +57,9 @@ export const Home = () => {
         <img
           className={styles.heroImage}
           src={heroImg}
-          alt="Ambiente de living con muebles de madera de Hermanos Jota"
+          fetchPriority="high"
+          decoding="async"
+          alt="Sofá Patagonia de tres cuerpos con base de madera, de Hermanos Jota"
         />
       </section>
 
