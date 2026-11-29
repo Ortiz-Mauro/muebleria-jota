@@ -1,9 +1,20 @@
-import React, { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import styles from './Navbar.module.css';
 
-export const Navbar = ({ cartCount = 0 }) => {
+export const Navbar = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const { user, isAuthenticated, loading, logout } = useAuth();
+  const { totalItems } = useCart();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    setIsMobileOpen(false);
+    navigate('/');
+  };
 
   return (
     <header className={styles.siteHeader}>
@@ -50,9 +61,28 @@ export const Navbar = ({ cartCount = 0 }) => {
         </nav>
 
         <div className={styles.navActions}>
-          <span className={styles.cartIndicator} aria-live="polite">
-            Carrito (<span>{cartCount}</span>)
-          </span>
+          <Link className={styles.cartIndicator} to="/carrito" aria-live="polite">
+            Carrito ({totalItems})
+          </Link>
+          {!loading && (
+            <div className={styles.accountActions}>
+              {isAuthenticated ? (
+                <>
+                  <span className={styles.userName}>{user.nombre}</span>
+                  <NavLink className={styles.authLink} to="/perfil">Mi Perfil</NavLink>
+                  <NavLink className={styles.authLink} to="/mis-pedidos">Mis Pedidos</NavLink>
+                  <button className={styles.logoutButton} type="button" onClick={handleLogout}>
+                    Cerrar Sesión
+                  </button>
+                </>
+              ) : (
+                <>
+                  <NavLink className={styles.authLink} to="/login">Iniciar Sesión</NavLink>
+                  <NavLink className={styles.authLink} to="/registro">Registrarse</NavLink>
+                </>
+              )}
+            </div>
+          )}
           <button className={styles.hamburger} onClick={() => setIsMobileOpen(!isMobileOpen)} aria-label="Abrir menú">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="3" y1="6" x2="21" y2="6"/>
@@ -68,6 +98,22 @@ export const Navbar = ({ cartCount = 0 }) => {
         <NavLink to="/productos" onClick={() => setIsMobileOpen(false)}>(Productos)</NavLink>
         <NavLink to="/contacto" onClick={() => setIsMobileOpen(false)}>(Contacto)</NavLink>
         <NavLink to="/admin/crear-producto" onClick={() => setIsMobileOpen(false)}>(Crear producto)</NavLink>
+        <NavLink to="/carrito" onClick={() => setIsMobileOpen(false)}>Carrito ({totalItems})</NavLink>
+        {!loading && (isAuthenticated ? (
+          <>
+            <span className={styles.userName}>Hola, {user.nombre}</span>
+            <NavLink to="/perfil" onClick={() => setIsMobileOpen(false)}>Mi Perfil</NavLink>
+            <NavLink to="/mis-pedidos" onClick={() => setIsMobileOpen(false)}>Mis Pedidos</NavLink>
+            <button className={styles.logoutButton} type="button" onClick={handleLogout}>
+              Cerrar Sesión
+            </button>
+          </>
+        ) : (
+          <>
+            <NavLink to="/login" onClick={() => setIsMobileOpen(false)}>Iniciar Sesión</NavLink>
+            <NavLink to="/registro" onClick={() => setIsMobileOpen(false)}>Registrarse</NavLink>
+          </>
+        ))}
       </nav>
     </header>
   );

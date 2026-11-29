@@ -1,0 +1,78 @@
+.page {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2rem 20px 3rem;
+}
+
+.panel {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--warm);
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  color: var(--rust);
+  font-family: var(--font-serif);
+}
+
+.form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.label {
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.button {
+  cursor: pointer;
+  margin-top: 0.35rem;
+  padding: 0.8rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--rust);
+  color: #fff;
+  font-weight: 700;
+}
+
+.button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.error {
+  margin: 0.2rem 0;
+  color: var(--rust-dark);
+}
+
+.helper {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+}
+
+.helper a {
+  color: var(--rust);
+  font-weight: 700;
+}

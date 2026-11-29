@@ -3,7 +3,7 @@
 Catálogo y administración de productos para **Hermanos Jota**. El frontend es una SPA en React y el backend una API REST en Express con persistencia en MongoDB.
 
 Proyecto del Grupo 06 — Certificación Avanzada Full Stack Developer (ITBA).  
-**Sprint 5 y 6: Persistencia de datos y CRUD completo.**
+Catálogo, administración de productos, autenticación de usuarios y flujo de pedidos.
 
 ---
 
@@ -23,6 +23,8 @@ Proyecto del Grupo 06 — Certificación Avanzada Full Stack Developer (ITBA).
 
 - **Frontend:** React 19, Vite, React Router 7, CSS Modules
 - **Backend:** Node.js, Express 5, Mongoose, MongoDB
+- **Estado de usuario:** Context API para autenticación y carrito persistente
+- **Autenticación:** JWT Bearer tokens y contraseñas protegidas con bcrypt
 - **Base de datos:** MongoDB Atlas
 - **Gestor de paquetes:** pnpm (también funciona con npm; ambos lockfiles están versionados)
 - **Deploy:** Netlify (frontend) y Render (backend)
@@ -38,9 +40,12 @@ muebleria-jota/
 ├── backend/
 │   ├── config/db.js
 │   ├── controllers/products.controller.js
+│   ├── controllers/auth.controller.js
+│   ├── controllers/orders.controller.js
 │   ├── docs/products.http
 │   ├── middleware/
-│   ├── models/Product.js
+│   ├── models/                  # Product, User y Order
+│   ├── routes/                  # Productos, autenticación y pedidos
 │   ├── routes/products.routes.js
 │   ├── scripts/seed.js
 │   ├── services/products.service.js
@@ -54,7 +59,10 @@ muebleria-jota/
     │   ├── assets/
     │   ├── components/            # Folder-per-Component (JSX, CSS Module, index.js)
     │   ├── pages/                 # Páginas modulares (JSX, CSS Module, index.js)
-    │   ├── services/api.js
+    │   ├── context/              # AuthContext y CartContext
+    │   ├── services/api.js       # API base, JWT y recursos de auth/pedidos
+    │   ├── components/ProtectedRoute/
+    │   ├── pages/                # Catálogo, login, registro, perfil, carrito y pedidos
     │   ├── App.jsx
     │   └── main.jsx
     ├── .env.example
@@ -78,6 +86,7 @@ Basado en `backend/.env.example`:
 | `PORT` | `3001` | Puerto del servidor API (en Render lo asigna la plataforma) |
 | `MONGODB_URI` | `mongodb+srv://<usuario>:<password>@cluster0.mongodb.net/muebleria-jota?retryWrites=true&w=majority` | Cadena de conexión a MongoDB Atlas |
 | `CORS_ORIGIN` | `http://localhost:5173` | Orígenes permitidos (separados por coma, sin `/` final). En producción: `https://regal-bombolone-9f4af7.netlify.app` |
+| `JWT_SECRET` | `una-clave-aleatoria-segura` | Secreto privado usado para firmar los tokens JWT |
 
 ### Client (`client/.env`)
 
@@ -155,6 +164,13 @@ Base URL local: `http://localhost:3001` · Producción: `https://muebleria-jota-
 - **POST `/api/productos`**: Crea un nuevo producto. Responde con status **`201 Created`**.
 - **PUT `/api/productos/:id`**: Actualiza datos de un producto existente con validación de schema. Responde `200`.
 - **DELETE `/api/productos/:id`**: Elimina un producto por su ID. Responde `200`.
+- **POST `/api/auth/registro`**: Registra un usuario y devuelve usuario y JWT. Las contraseñas se almacenan con bcrypt.
+- **POST `/api/auth/login`**: Valida email y contraseña y devuelve usuario y JWT.
+- **GET `/api/auth/perfil`**: Devuelve el perfil del usuario autenticado. Requiere `Authorization: Bearer <token>`.
+- **POST `/api/pedidos`**: Crea un pedido autenticado con sus productos, cantidades y total.
+- **GET `/api/pedidos/mis-pedidos`**: Devuelve el historial del usuario autenticado.
+
+El cliente restaura la sesión validando el JWT contra `/api/auth/perfil`; un token inválido o expirado se elimina del almacenamiento local. El carrito se mantiene en `localStorage` y el checkout requiere una sesión activa.
 
 Colección de pruebas manuales HTTP disponible en `backend/docs/products.http`.
 
@@ -172,6 +188,7 @@ Colección de pruebas manuales HTTP disponible en `backend/docs/products.http`.
 |---|---|
 | `MONGODB_URI` | Cadena de conexión privada de MongoDB Atlas (cargarla solo en el panel de Render, nunca en el repo) |
 | `CORS_ORIGIN` | `https://regal-bombolone-9f4af7.netlify.app` (sin `/` final) |
+| `JWT_SECRET` | Secreto aleatorio y privado para firmar JWT (configurarlo en Render, no en el repositorio) |
 | `PORT` | Lo asigna Render automáticamente; no hace falta definirlo |
 
 - En MongoDB Atlas, **Network Access** debe permitir las IPs de Render (por ejemplo `0.0.0.0/0`).

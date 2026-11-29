@@ -4,7 +4,7 @@ import { ProductDetail } from '../../components/ProductDetail';
 import { deleteProduct, getProductById } from '../../services/api';
 import styles from './ProductoDetalle.module.css';
 
-export const ProductoDetalle = ({ onAddToCart, onRemoveFromCart }) => {
+export const ProductoDetalle = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -77,8 +77,6 @@ export const ProductoDetalle = ({ onAddToCart, onRemoveFromCart }) => {
       )}
       <ProductDetail
         product={product}
-        onAddToCart={onAddToCart}
-        onRemoveFromCart={onRemoveFromCart}
         extraActions={
           <>
             <Link
